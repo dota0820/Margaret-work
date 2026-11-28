@@ -1,0 +1,463 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#4fb3e8"><meta name="apple-mobile-web-app-capable" content="yes">
+<script src="/site.js"></script>
+<title>Monthly Claim</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool for one person on a phone
+   IDEA the paper claim form, one day at a time, big tappable outlet buttons
+   PICTURE the day card: date, outlet buttons, amount chips, live day total
+   COLOUR white, ink navy #10223a, sky #4fb3e8 fields, orange #ff7a1a for totals
+   TYPE Outfit for numbers and titles, system sans (CJK) for text
+   LAYOUT sticky month bar; day strip; day card; month list; export. Phone first, 2 columns at 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#eef4fa);--mut:light-dark(#5a6b80,#9fb1c4);--sky:light-dark(#4fb3e8,#3a9fd6);--skyt:light-dark(#e3f3fc,#14304a);--line:light-dark(#d5e1ec,#244060);--card:light-dark(#f6fafd,#102238);--or:#ff7a1a;--ok:light-dark(#0d8a55,#43c98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;margin:0}
+.num,h1,.big{font-family:Outfit,system-ui,sans-serif}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sky);z-index:11}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--sky);color:#0b1726;padding-block:10px}
+.barin{display:flex;align-items:center;gap:10px;max-width:1280px;margin:0 auto}
+.barin h1{font-size:24px;margin:0;line-height:1.05;letter-spacing:-.02em;flex:1}
+.mbtn{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.55);font-size:24px;color:#0b1726;cursor:pointer}
+.tot{text-align:right;line-height:1.1}.tot small{display:block;font-size:13px}.tot b{font-family:Outfit;font-size:24px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-block:12px;scrollbar-width:none;max-width:1280px;margin:0 auto}
+.d{flex:0 0 52px;height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-family:Outfit;padding:0}
+.d small{font:12px system-ui;color:var(--mut)}.d b{font-size:21px;line-height:1}
+.d i{width:7px;height:7px;border-radius:9px;margin-top:3px;background:transparent}
+.d.done i{background:var(--ok)}.d.wk{background:var(--card)}
+.d.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.d.on small{color:var(--bg)}
+.imp{max-width:1280px;margin:0 auto 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--skyt);border-radius:14px;padding:10px 12px}
+.impb{display:inline-flex;align-items:center;height:48px;padding:0 18px;border-radius:12px;background:var(--sky);color:#0b1726;font-weight:700;cursor:pointer;white-space:nowrap}
+.impb.rc{background:var(--ink);color:var(--bg)}
+.rcv{max-width:1280px;margin:0 auto 16px;border:1.5px solid var(--sky);border-radius:16px;padding:12px;background:var(--bg)}
+.rcv h4{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ri{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ri img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.ri .row select,.ri .row input{height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)}
+.ri .row input{width:100px;font-family:Outfit;font-weight:600}
+.ri small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.ri .warn{color:var(--or)}
+.ri.ok{opacity:.55}
+.imp p{margin:0;font-size:15px;flex:1;min-width:200px}
+main{max-width:1280px;margin:0 auto;padding-bottom:40px}
+@media(min-width:900px){main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}.side{position:sticky;top:90px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.dhead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.dhead .big{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.dhead span{color:var(--mut)}.dhead .dt{margin-left:auto;font-family:Outfit;font-size:26px;font-weight:700;color:var(--or);white-space:nowrap}
+.area{min-height:54px;background:var(--bg);border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}
+.area .ph{color:var(--mut);font-size:15px}
+.chip{background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer}
+.chip::after{content:" ×";opacity:.6}
+h3{font-size:15px;margin:16px 0 8px;color:var(--mut);font-weight:600}
+.grp{margin-bottom:10px}.grp>div{display:flex;flex-wrap:wrap;gap:8px}
+.ob{min-height:46px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer}
+.ob.on{background:var(--sky);border-color:var(--sky);color:#0b1726;font-weight:600}
+.ob.st{border-style:dashed}.ob.add{color:var(--sky);border-color:var(--sky)}
+.ob:active,.q:active{transform:scale(.96)}
+.gname{font-size:13px;color:var(--mut);margin:0 0 4px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.f{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.f label{display:flex;justify-content:space-between;font-size:15px;font-weight:600;margin-bottom:6px}
+.f label em{font-style:normal;font-weight:400;color:var(--mut);font-size:13px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row input{width:96px;height:44px;font:600 18px Outfit;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.row input.txt{flex:1;width:auto;min-width:140px;font:16px system-ui}
+.q{height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Outfit;cursor:pointer}
+.q.on{background:var(--or);border-color:var(--or);color:#fff}
+.q.t{font:15px system-ui}
+.nav{display:flex;gap:10px;margin-top:14px}
+.nav button{flex:1;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:17px;cursor:pointer}
+.nav .clr{flex:0 0 auto;padding:0 14px;color:var(--mut)}
+.exp{width:100%;height:58px;border-radius:16px;border:0;background:var(--ink);color:var(--bg);font-size:18px;font-weight:600;cursor:pointer;margin-bottom:8px}
+.msg{font-size:14px;color:var(--mut);min-height:20px;margin:0 0 12px}
+.list{width:100%;border-collapse:collapse;font-size:14px}
+.list td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top;cursor:pointer}
+.list td:first-child{font-family:Outfit;white-space:nowrap;color:var(--mut);width:56px}
+.list td:last-child{text-align:right;font-family:Outfit;white-space:nowrap;font-variant-numeric:tabular-nums}
+.list tr.sel td{background:var(--skyt)}
+.list tfoot td{font-weight:700;color:var(--ink);border:0;padding-top:10px}
+.sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:8px;margin:10px 0 14px}
+.sums div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.sums small{display:block;font-size:13px;color:var(--mut)}.sums b{font-family:Outfit;font-size:19px;white-space:nowrap}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;padding:8px 0}
+.prof{display:grid;gap:8px}.prof label{font-size:14px;color:var(--mut)}
+.prof input{width:100%;height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.sync{font-size:13px;color:var(--mut);margin-top:10px}
+.syncing .strip,.syncing main,.syncing .imp,.syncing #rcv{opacity:.5;pointer-events:none}
+.syncing .barin h1::after{content:" · 同步中…";font-size:14px;font-weight:500}
+</style>
+
+<style>img{max-width:100%}[hidden]{display:none!important}</style>
+</head><body>
+<div class="bar pad"><div class="barin">
+  <button class="mbtn" id="prev" aria-label="上个月">‹</button>
+  <h1 id="mtitle">Nov 2026</h1>
+  <div class="tot"><small>本月总数 RM</small><b id="mtot">0.00</b></div>
+  <button class="mbtn" id="next" aria-label="下个月">›</button>
+</div></div>
+<div class="strip pad" id="strip"></div>
+<div class="pad"><div class="imp">
+  <label class="impb" for="planfile">导入 Work Plan</label>
+  <input type="file" id="planfile" accept=".xlsx" hidden>
+  <label class="impb rc" for="rcfile" id="rcbtn" hidden>拍收据 / 上传</label>
+  <input type="file" id="rcfile" accept="image/*" multiple hidden>
+  <p id="impmsg">每个月开始，先把 Work Plan 的 Excel 放进来，每天的 outlet 会自动填好。收据拍照，AI 会读出日期和金额。</p>
+</div>
+<div class="rcv" id="rcv" hidden></div></div>
+
+<main class="pad">
+  <section class="card" id="day"></section>
+  <aside class="side">
+    <div class="card" style="margin-top:16px">
+      <button class="exp" id="exp">分享 / 下载 Excel</button>
+      <p class="msg" id="msg">跟公司的 Monthly Claim Form 一模一样的格式</p>
+      <div class="sums" id="sums"></div>
+      <div style="overflow-x:auto"><table class="list" id="list"></table></div>
+      <details>
+        <summary>我的资料 (Name / Branch)</summary>
+        <div class="prof" id="prof"></div>
+      </details>
+      <p class="sync" id="sync">资料存在这台手机</p>
+    </div>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+{
+const OUTLETS=[
+ ['Econsave',['Econsave','Econsave KR','Econsave IKD','Econsave LK','Econsave AB','Econsave BC','Econsave BGJ','Econsave HM','Econsave MJ','Econ2','Econ2 BGJ','Econ2 IKD']],
+ ['Billion',['Billion','Billion HM','Billion MJ','Billion IKD','Billion Pangkor','Billion Pantai Remis']],
+ ['TF',['TF','TF1','TF2','TF1 MJ','TF2 MJ','TF1 & TF2 Teluk Intan','TF BGJ','TF Pantai Remis']],
+ ['Mydin',['Mydin','Mydin HM','Mydin Goping','Mydin Meru Raya']],
+ ['Minat',['Minat','Minat Bidor','Minat KR']],
+ ['Aomori Mart',['Aomori Mart MJ','Aomori Mart JS','Aomori Mart Jelapang','Aomori Mart Manjoi']],
+ ['其他',['Aeon MJ','BSK MJ','Amper Marketing','MJ','HM']]];
+const STATUS=['Saturday','Sunday','MC','On Leave','Holiday','Emergency Leave'];
+const FIELDS=[
+ ['acc','Hotel 津贴 Out station','按 outlet 会自动填',[90,100]],
+ ['toll','过路费 Toll','',[1.48,2.54,2.96,4.18,5.08,5.9,7.38]],
+ ['park','停车 Parking','',[0.3,0.6,1,4,23]],
+ ['tel','电话 Telephone','每月一次',[100]],
+ ['pcash','油钱 现金 Petrol cash','',[]],
+ ['other','其他 / 医药 Others','船票、邮费…',[20,21.6,23]],
+ ['shell','油卡 Shell Card','不算进 Grand Total',[60,80,100]]];
+const REMARKS=['Ferry Fees','Medical Fees','Post Fees'];
+const SUMKEYS=['acc','park','toll','tel','pcash','other'];
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['日','一','二','三','四','五','六'];
+const DEFPROF={name:'Margaret Wong 090045',dept:'Sale',pos:'RAP',branch:'Ipoh Perak',claimBy:''};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const f2=x=>n(x).toFixed(2);
+const now=new Date();
+let Y=now.getFullYear(),M=now.getMonth(),D=now.getDate();
+let data={},prof={...DEFPROF},extra=[],db=null,uid=null,timer=null;
+const key=()=>Y+'-'+String(M+1).padStart(2,'0');
+const dim=()=>new Date(Y,M+1,0).getDate();
+const dow=d=>new Date(Y,M,d).getDay();
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+function day(d){
+  if(!data[d]){const w=dow(d);data[d]={outlets:[],status:w===6?'Saturday':w===0?'Sunday':'',remark:''}}
+  return data[d];
+}
+// out-station hotel allowance, from her past forms: Bidor / Teluk Intan / HM = 100, MJ / Pangkor / Pantai Remis = 90
+const autoAcc=e=>{if(e.status)return '';const s=(e.outlets||[]).join(' | ');
+  if(/\b(Bidor|Teluk Intan|TI|HM)\b/i.test(s))return '100.00';if(/\b(MJ|Pangkor|Pantai Remis)\b/i.test(s))return '90.00';return ''};
+const applyAuto=e=>{if(!e.accManual)e.acc=autoAcc(e)};
+const areaText=e=>e.status||(e.outlets||[]).join(' / ');
+const dayTot=e=>SUMKEYS.reduce((s,k)=>s+n(e[k]),0);
+const filled=e=>e&&(e.status||(e.outlets||[]).length||SUMKEYS.some(k=>n(e[k]))||n(e.shell));
+
+function renderStrip(){
+  let h='';
+  for(let d=1;d<=dim();d++){const w=dow(d),e=data[d];
+    h+=`<button class="d${d===D?' on':''}${w%6===0?' wk':''}${filled(e)?' done':''}" data-d="${d}"><small>${WD[w]}</small><b>${d}</b><i></i></button>`}
+  $('strip').innerHTML=h;
+  const on=$('strip').querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+}
+
+function renderDay(){
+  const e=day(D),w=dow(D);
+  const chips=e.status?`<button class="chip" data-st="${esc(e.status)}">${esc(e.status)}</button>`
+   :(e.outlets.length?e.outlets.map((o,i)=>`<button class="chip" data-rm="${i}">${esc(o)}</button>`).join(''):'<span class="ph">按下面的 outlet，会自动排进来</span>');
+  const grp=(name,list)=>`<div class="grp"><p class="gname">${esc(name)}</p><div>${list.map(o=>`<button class="ob${e.outlets.includes(o)?' on':''}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+  let h=`<div class="dhead"><span class="big">${D} ${MN[M]}</span><span>星期${WD[w]}</span><span class="dt">RM ${f2(dayTot(e))}</span></div>
+  <div class="area">${chips}</div>
+  <h3>今天没做工？</h3><div class="grp"><div>${STATUS.map(s=>`<button class="ob st${e.status===s?' on':''}" data-st="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
+  <h3>去了哪些 Outlet（可以按几个）</h3>
+  ${OUTLETS.map(g=>grp(g[0],g[1])).join('')}
+  ${grp('我自己加的',extra)}
+  <div class="row" style="margin-bottom:6px"><input class="txt" id="newo" placeholder="新 outlet 名字"><button class="ob add" id="addo">+ 加</button></div>
+  <h3>今天的钱 (RM)</h3><div class="fields">`;
+  for(const [k,l,hint,qs] of FIELDS){
+    h+=`<div class="f"><label>${l}<em>${hint}</em></label><div class="row"><input id="i_${k}" data-k="${k}" inputmode="decimal" placeholder="0.00" value="${esc(e[k]??'')}">${qs.map(q=>`<button class="q${n(e[k])===q&&e[k]!==''?' on':''}" data-k="${k}" data-v="${q}">${q.toFixed(2)}</button>`).join('')}</div></div>`}
+  h+=`<div class="f"><label>备注 Remarks</label><div class="row"><input class="txt" id="i_remark" value="${esc(e.remark)}">${REMARKS.map(r=>`<button class="q t${e.remark===r?' on':''}" data-r="${r}">${r}</button>`).join('')}</div></div></div>
+  <div class="nav"><button id="pd">‹ 前一天</button><button class="clr" id="clr">清空</button><button id="nd">后一天 ›</button></div>`;
+  $('day').innerHTML=h;
+}
+
+function renderSide(){
+  let t={acc:0,park:0,toll:0,tel:0,pcash:0,other:0,shell:0},rows='';
+  for(let d=1;d<=dim();d++){const e=data[d];if(!filled(e))continue;
+    for(const k in t)t[k]+=n(e[k]);
+    rows+=`<tr data-d="${d}"${d===D?' class="sel"':''}><td>${d} ${MN[M]}</td><td>${esc(areaText(e))}${e.remark?` <span style="color:var(--mut)">· ${esc(e.remark)}</span>`:''}</td><td>${dayTot(e)?f2(dayTot(e)):''}${n(e.shell)?`<br><small style="color:var(--mut)">Shell ${f2(e.shell)}</small>`:''}</td></tr>`}
+  const gt=SUMKEYS.reduce((s,k)=>s+t[k],0);
+  $('mtot').textContent=gt.toFixed(2);
+  $('sums').innerHTML=[['津贴',t.acc],['过路费',t.toll],['停车',t.park],['电话',t.tel],['其他',t.other+t.pcash],['Shell 卡',t.shell]].map(([a,b])=>`<div><small>${a}</small><b>${b.toFixed(2)}</b></div>`).join('');
+  $('list').innerHTML=rows?`<tbody>${rows}</tbody><tfoot><tr><td></td><td>Grand Total</td><td>${gt.toFixed(2)}</td></tr></tfoot>`:'<tbody><tr><td colspan="3" style="color:var(--mut);cursor:default">这个月还没有填。</td></tr></tbody>';
+}
+
+function renderProf(){
+  $('prof').innerHTML=[['name','Name'],['dept','Department'],['pos','Position'],['branch','Branch'],['claimBy','Claim By 签名名字']].map(([k,l])=>`<label for="p_${k}">${l}</label><input id="p_${k}" data-p="${k}" value="${esc(prof[k])}">`).join('');
+}
+function all(){$('mtitle').textContent=MN[M]+' '+Y;renderStrip();renderDay();renderSide()}
+function light(){renderStrip();renderSide();const e=day(D);document.querySelector('.dt').textContent='RM '+f2(dayTot(e))}
+
+function save(){
+  lsSet('claim:'+key(),data);lsSet('claim:prof',prof);lsSet('claim:extra',extra);
+  clearTimeout(timer);const k=key(),snap=JSON.parse(JSON.stringify(data));
+  timer=setTimeout(async()=>{if(!db||!uid)return;
+    try{await db.doc(`data/users/${uid}/claim-${k}`).set({days:snap,at:Date.now()});
+      await db.doc(`data/users/${uid}/settings`).set({prof,extra});$('sync').textContent='✓ 已存好（手机、电脑都看得到）'}
+    catch(err){$('sync').textContent='资料存在这台手机。云端存不到（'+(err&&err.code||'error')+'），请检查网络。'}},700);
+}
+// While saved data is loading, taps are paused so a late load can't wipe what mom just tapped.
+const busy=on=>document.body.classList.toggle('syncing',on);
+const within=(pr,ms)=>Promise.race([pr,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
+async function load(){
+  data=lsGet('claim:'+key())||{};
+  if(db&&uid){busy(true);try{const s=await within(db.doc(`data/users/${uid}/claim-${key()}`).get(),8000);if(s.exists){const v=s.data();if(v&&v.days){data=v.days;lsSet('claim:'+key(),data)}}else if(Object.keys(data).length)save()}catch(e){}busy(false)}
+  if(D>dim())D=dim();all();
+}
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const e=day(D);
+  if(b.dataset.d&&b.classList.contains('d')){D=+b.dataset.d;renderStrip();renderDay();renderSide();return}
+  if(b.dataset.o){const o=b.dataset.o,i=e.outlets.indexOf(o);i<0?e.outlets.push(o):e.outlets.splice(i,1);e.status='';}
+  else if(b.dataset.rm!==undefined){e.outlets.splice(+b.dataset.rm,1)}
+  else if(b.dataset.st!==undefined){e.status=e.status===b.dataset.st?'':b.dataset.st;if(e.status)e.outlets=[]}
+  else if(b.dataset.v){const k=b.dataset.k,v=+b.dataset.v;e[k]=(n(e[k])===v&&e[k]!=='')?'':v.toFixed(2);if(k==='acc')e.accManual=true}
+  else if(b.dataset.r){e.remark=e.remark===b.dataset.r?'':b.dataset.r}
+  else if(b.id==='addo'){const v=$('newo').value.trim();if(!v)return;if(!extra.includes(v))extra.push(v);if(!e.outlets.includes(v))e.outlets.push(v)}
+  else if(b.id==='pd'||b.id==='nd'){const nd=D+(b.id==='pd'?-1:1);if(nd<1||nd>dim())return;D=nd;renderStrip();renderDay();renderSide();scrollTo({top:0});return}
+  else if(b.id==='clr'){if(b.dataset.sure){delete data[D];}else{b.dataset.sure=1;b.textContent='确定清空？';return}}
+  else if(b.id==='prev'||b.id==='next'){M+=b.id==='prev'?-1:1;if(M<0){M=11;Y--}if(M>11){M=0;Y++}D=1;load();return}
+  else if(b.id==='exp'){exportXlsx();return}
+  else return;
+  if(b.dataset.o||b.dataset.rm!==undefined||b.dataset.st!==undefined||b.id==='addo')applyAuto(e);
+  save();renderDay();light();
+});
+document.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.dataset.k){day(D)[t.dataset.k]=t.value.replace(/[^0-9.]/g,'');if(t.dataset.k==='acc')day(D).accManual=true;
+    document.querySelectorAll(`.q[data-k="${t.dataset.k}"]`).forEach(q=>q.classList.toggle('on',t.value!==''&&n(t.value)===+q.dataset.v));save();light()}
+  else if(t.id==='i_remark'){day(D).remark=t.value;document.querySelectorAll('.q[data-r]').forEach(q=>q.classList.toggle('on',q.dataset.r===t.value));save();renderSide()}
+  else if(t.dataset.p){prof[t.dataset.p]=t.value;save()}
+});
+$('list').addEventListener('click',ev=>{const r=ev.target.closest('tr[data-d]');if(r){D=+r.dataset.d;renderStrip();renderDay();renderSide();scrollTo({top:0,behavior:'smooth'})}});
+
+async function exportXlsx(){
+  const msg=$('msg');
+  if(!window.ExcelJS){msg.textContent='Excel 工具还没加载好，等几秒再按一次。';return}
+  msg.textContent='正在做 Excel…';
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(MN[M]);
+  ws.columns=[11.2,54.5,16.5,9.2,9.2,12.5,9,10,10.5,10.5,30].map(w=>({width:w}));
+  ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,paperSize:9};
+  const thin={style:'thin'},bd={top:thin,left:thin,bottom:thin,right:thin},ctr={horizontal:'center',vertical:'middle',wrapText:true};
+  ws.mergeCells('A1:K1');ws.getCell('A1').value='WIN2 FOOD MARKETING SDN BHD (1287764-V)';ws.getCell('A1').font={bold:true,size:18};ws.getCell('A1').alignment=ctr;
+  ws.mergeCells('A2:K2');ws.getCell('A2').value='Monthly Claim Form';ws.getCell('A2').font={size:14};ws.getCell('A2').alignment=ctr;
+  const hb={bold:true,size:10};
+  [['A3','Name: '+prof.name],['F3','Department: '+prof.dept],['J3','Position : '+prof.pos],['A4','Month: '+MN[M]+'-'+String(Y).slice(2)],['F4','Branch: '+prof.branch],['J4','Date: 1-'+(M+1)+'-'+String(Y).slice(2)]].forEach(([c,v])=>{ws.getCell(c).value=v;ws.getCell(c).font=hb});
+  [1,2,3,4].forEach(r=>ws.getRow(r).height=30);
+  const heads=['Date','Working Area','Accommodation / Hotel / Allowance','Parking','Toll','Telephone Allowance','petrol','Others / Medical','Grand Total','Petrol ','Remarks'];
+  heads.forEach((h,i)=>{const col=String.fromCharCode(65+i);
+    if(col!=='G'&&col!=='J')ws.mergeCells(col+'5:'+col+'6');
+    const c=ws.getCell(col+'5');c.value=h;c.font={bold:true,size:11};c.alignment=ctr;c.border=bd;ws.getCell(col+'6').border=bd;});
+  ws.getCell('G6').value='cash';ws.getCell('J6').value='Shell Card';['G6','J6'].forEach(c=>{ws.getCell(c).font={bold:true,size:11};ws.getCell(c).alignment=ctr});
+  ws.getRow(5).height=32.25;ws.getRow(6).height=32.25;
+  const cols=['acc','park','toll','tel','pcash','other'],last=6+dim();
+  for(let d=1;d<=dim();d++){const r=6+d,e=data[d]||{},row=ws.getRow(r);row.height=18.75;
+    row.getCell(1).value=new Date(Date.UTC(Y,M,d));row.getCell(1).numFmt='d-mmm';
+    row.getCell(2).value=areaText(e)||(dow(d)===6?'Saturday':dow(d)===0?'Sunday':'');
+    cols.forEach((k,i)=>{if(n(e[k]))row.getCell(3+i).value=n(e[k]);row.getCell(3+i).numFmt='0.00'});
+    row.getCell(9).value={formula:`SUM(C${r}:H${r})`,result:dayTot(e)};row.getCell(9).numFmt='0.00';
+    if(n(e.shell))row.getCell(10).value=n(e.shell);row.getCell(10).numFmt='#,##0.00';
+    if(e.remark)row.getCell(11).value=e.remark;
+    for(let c=1;c<=11;c++){const x=row.getCell(c);x.border=bd;x.font={size:11};x.alignment={horizontal:c===2?'left':'center',vertical:'middle',wrapText:c===2||c===11}}}
+  const tr=ws.getRow(last+1);tr.getCell(2).value='TOTAL';
+  'CDEFGHIJ'.split('').forEach((col,i)=>{const c=tr.getCell(3+i);let res=0;for(let d=1;d<=dim();d++){const e=data[d]||{};res+=col==='I'?dayTot(e):col==='J'?n(e.shell):n(e[cols[i]])}
+    c.value={formula:`SUM(${col}7:${col}${last})`,result:res};c.numFmt='#,##0.00'});
+  for(let c=1;c<=11;c++){const x=tr.getCell(c);x.border=bd;x.font={bold:true,size:11};x.alignment={horizontal:c===2?'left':'center'}}
+  const s=last+3;
+  [['A'+s,'Claim By:'],['G'+s,'Checked By:'],['K'+s,'Approved By:'],['G'+(s+3),'____________________'],['K'+(s+3),'____________________'],['A'+(s+4),'Name : '+prof.claimBy],['A'+(s+5),'Date :']].forEach(([c,v])=>{ws.getCell(c).value=v;ws.getCell(c).font={size:12,bold:c.startsWith('A'+(s+4))||c.startsWith('A'+(s+5))}});
+  try{
+    const buf=await wb.xlsx.writeBuffer(),fn=`Monthly Claim Form ${MN[M]} ${Y}.xlsx`;
+    const dl=await window.claude?.use?.('downloads');
+    if(dl){await dl.save({filename:fn,data:buf});msg.textContent='✓ 完成：'+fn}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fn;a.click();msg.textContent='✓ 完成：'+fn}
+  }catch(err){msg.textContent=err&&err.code==='declined'?'取消了下载。':err&&err.code==='host_unavailable'?'这个 app 不能存文件，请用浏览器或电脑打开再按一次。':'下载不到，请再试一次。'}
+}
+
+// Work Plan parser: grid = array of rows (1-based index ok), each row = array of cell values (index 1..N)
+const PLAN_MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function planMonth(grid){
+  for(const row of grid){if(!row)continue;for(const v of row){if(typeof v!=='string')continue;
+    const m=v.match(/month[^a-z]*([a-z]{3})[a-z]*[\s\-\/.]*(\d{2,4})/i)||v.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s\-\/.]+(\d{2,4})\b/i);
+    if(m){const mi=PLAN_MN.indexOf(m[1].toLowerCase());if(mi>=0){let y=+m[2];if(y<100)y+=2000;return {y,m:mi}}}}}
+  return null;
+}
+function planParse(grid){
+  // find header row with MON..SUN to locate the 7 day columns
+  let cols=null,hdr=0;
+  for(let r=1;r<grid.length&&!cols;r++){const row=grid[r]||[];const found={};
+    row.forEach((v,c)=>{if(typeof v==='string'){const k=v.trim().slice(0,3).toUpperCase();const i=['MON','TUE','WED','THU','FRI','SAT','SUN'].indexOf(k);if(i>=0&&!(i in found))found[i]=c}});
+    if(Object.keys(found).length===7){cols=[0,1,2,3,4,5,6].map(i=>found[i]);hdr=r}}
+  if(!cols)return null;
+  const span=i=>[cols[i],(i<6?cols[i+1]:cols[i]+2)-1]; // first..last column of that weekday
+  const isDay=v=>typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=31;
+  // a date row: at least 2 of the 7 day columns hold a day number
+  const dateRows=[];
+  for(let r=hdr+1;r<grid.length;r++){const row=grid[r]||[];let k=0;for(let i=0;i<7;i++){const[a,b]=span(i);for(let c=a;c<=b;c++)if(isDay(row[c])){k++;break}}if(k>=2)dateRows.push(r)}
+  const out={};let started=false,prev=0,done=false;
+  dateRows.forEach((r,wi)=>{const end=wi+1<dateRows.length?dateRows[wi+1]:grid.length;
+    for(let i=0;i<7&&!done;i++){const[a,b]=span(i);let d=null;for(let c=a;c<=b;c++)if(isDay((grid[r]||[])[c])){d=grid[r][c];break}
+      if(d===null)continue;
+      if(!started&&d===1)started=true;
+      if(started&&d<prev){done=true;break}
+      if(!started){continue}
+      prev=d;const items=[];
+      for(let rr=r+1;rr<end;rr++)for(let c=a;c<=b;c++){const v=(grid[rr]||[])[c];if(v===null||v===undefined)continue;const t=String(v).replace(/\s+/g,' ').trim();if(t&&!isDay(v)&&!items.includes(t))items.push(t)}
+      out[d]=items}});
+  return {month:planMonth(grid),days:out};
+}
+// turn plan text into app outlets/status
+function planNormalize(items,known,weekday){
+  const low=s=>s.toLowerCase();
+  const st=items.map(low).join(' ');
+  if(/\boff ?day\b/.test(st)&&items.length<=1)return {status:weekday===6?'Saturday':weekday===0?'Sunday':'Off Day',outlets:[]};
+  const stMap=[[/\bemergency leave\b/,'Emergency Leave'],[/\bon leave\b|\bleave\b|\bcuti\b/,'On Leave'],[/\bmc\b/,'MC'],[/\bholiday\b|\bpublic holiday\b|\bph\b/,'Holiday'],[/\boff ?day\b/,weekday===6?'Saturday':weekday===0?'Sunday':'Off Day']];
+  const outs=[];let status='';
+  for(let t of items){
+    const lt=low(t);const s=stMap.find(([re])=>re.test(lt));if(s){status=status||s[1];continue}
+    t=t.replace(/\bEcon\s+2\b/i,'Econ2').replace(/\bTF\s+([12])\b/i,'TF$1').replace(/\bAmperketing\b/i,'Amper Marketing').replace(/^Aomori (?!Mart)/i,'Aomori Mart ').replace(/\bTI\b/,'Teluk Intan');
+    const k=known.find(x=>low(x)===low(t));t=k||t;
+    if(!outs.includes(t))outs.push(t)}
+  // TF1 Teluk Intan + TF2 Teluk Intan on one day -> the form's usual wording
+  const a=outs.indexOf('TF1 Teluk Intan'),b=outs.indexOf('TF2 Teluk Intan');
+  if(a>=0&&b>=0){outs.splice(Math.max(a,b),1);outs.splice(Math.min(a,b),1,'TF1 & TF2 Teluk Intan')}
+  if(outs.length)return {status:'',outlets:outs};
+  return {status,outlets:[]};
+}
+
+const KNOWN=()=>OUTLETS.flatMap(g=>g[1]).concat(extra);
+const cellText=v=>{if(v==null)return null;if(typeof v==='object'){if(v instanceof Date)return v.getDate();if(v.richText)return v.richText.map(x=>x.text).join('');if('result' in v)return v.result;if(v.text)return v.text;return null}return v};
+$('planfile').addEventListener('change',async ev=>{
+  const file=ev.target.files&&ev.target.files[0],im=$('impmsg');ev.target.value='';if(!file)return;
+  if(!window.ExcelJS){im.textContent='Excel 工具还没加载好，等几秒再试一次。';return}
+  im.textContent='正在读 Work Plan…';
+  try{
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
+    const ws=wb.worksheets[0],grid=[];
+    for(let r=1;r<=ws.rowCount;r++){grid[r]=[];for(let c=1;c<=Math.max(ws.columnCount,14);c++){let v=cellText(ws.getCell(r,c).value);if(typeof v==='string'&&/^\d{1,2}$/.test(v.trim()))v=+v;grid[r][c]=v}}
+    const p=planParse(grid);
+    if(!p||!Object.keys(p.days).length){im.textContent='看不懂这个文件。要用 Work Plan 那种日历格式（MON 到 SUN）。';return}
+    if(p.month){Y=p.month.y;M=p.month.m}
+    await load();
+    let cnt=0;const miss=[];
+    for(let d=1;d<=dim();d++){const items=p.days[d];if(!items){miss.push(d);continue}
+      const r=planNormalize(items,KNOWN(),dow(d));if(!r.status&&!r.outlets.length){miss.push(d);continue}
+      const e=day(d);e.status=r.status;e.outlets=r.outlets;
+      r.outlets.forEach(o=>{if(!KNOWN().includes(o))extra.push(o)});
+      applyAuto(e);cnt++}
+    D=Math.min(Math.max(1,D),dim());save();all();
+    im.textContent=`✓ ${MN[M]} ${Y}：从 Work Plan 填好了 ${cnt} 天的 outlet 和 Hotel 津贴。`+(miss.length?` ${miss.join('、')}号 Work Plan 里没有，要自己按。`:'')+' Toll、停车这些钱还是每天自己填。';
+  }catch(err){im.textContent='读不到这个文件，请确定是 .xlsx 的 Work Plan。'}
+});
+
+// ---------- receipts: photo -> Claude reads -> mom confirms -> filled ----------
+const RTYPES=[['toll','Toll'],['park','Parking'],['petrol_shell','油 Shell 卡'],['petrol_cash','油 现金'],['ferry','船票 Ferry'],['medical','医药 Medical'],['post','邮费 Post'],['other','其他']];
+const RMAP={toll:['toll',''],park:['park',''],petrol_shell:['shell',''],petrol_cash:['pcash',''],ferry:['other','Ferry Fees'],medical:['other','Medical Fees'],post:['other','Post Fees'],other:['other','']};
+let sample=null,rlim=null,ritems=[];
+async function shrink(file){
+  try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch(e){return file}
+}
+const PROMPT=()=>`These are photos of receipts or screenshots from a sales rep in Perak, Malaysia, for her monthly expense claim. The claim month being filled is ${MN[M]} ${Y}.
+For EVERY expense you can see (a Touch 'n Go screenshot may list several), return one item:
+- date: "YYYY-MM-DD" of the transaction, or null if not visible
+- type: one of "toll","park","petrol_shell","petrol_cash","ferry","medical","post","other"
+  (petrol paid with a Shell fleet/card -> petrol_shell; petrol paid by cash, debit card or e-wallet -> petrol_cash; PLUS/LDP/highway/RFID/"Tol" -> toll; parking/"letak kereta" -> park; Pangkor/Lumut ferry or "feri" -> ferry; clinic/pharmacy/"klinik" -> medical; Pos Malaysia/courier -> post)
+- amount: the amount paid in RM as a number (the total actually paid, not tax lines or balance)
+- what: very short description, e.g. "PLUS Simpang Pulai" or "Shell Bidor"
+- image: which photo it came from, counting from 1
+Ignore top-ups, reloads, refunds and wallet balances. If a photo has nothing claimable, return no item for it.
+Reply with JSON only: {"items":[...]}`;
+function renderReview(){
+  const box=$('rcv');if(!ritems.length){box.hidden=true;return}
+  box.hidden=false;const left=ritems.filter(x=>!x.done&&!x.warn).length;
+  let h=`<h4><span>AI 读到的收据（请检查一下）</span><span>${left?`<button class="q t" id="rall">全部填进去 (${left})</button> `:''}<button class="q t" id="rclose">关掉</button></span></h4>`;
+  ritems.forEach((it,i)=>{
+    const opts=Array.from({length:dim()},(_,k)=>`<option value="${k+1}"${it.day===k+1?' selected':''}>${k+1} ${MN[M]}</option>`).join('');
+    const tops=RTYPES.map(([v,l])=>`<option value="${v}"${it.type===v?' selected':''}>${l}</option>`).join('');
+    h+=`<div class="ri${it.done?' ok':''}"><img src="${it.src}" alt=""><div><div class="row"><select data-ri="${i}" data-f="day">${opts}</select><select data-ri="${i}" data-f="type">${tops}</select><input data-ri="${i}" data-f="amount" inputmode="decimal" value="${esc(it.amount)}">${it.done?'<span>✓ 已填</span>':`<button class="q t" data-rapply="${i}">填进去</button>`}</div><small>${esc(it.what||'')}${it.warn?` <span class="warn">· ${esc(it.warn)}</span>`:''}</small></div></div>`});
+  box.innerHTML=h;
+}
+function applyItem(it){
+  if(it.done||!n(it.amount))return;const [k,rem]=RMAP[it.type]||RMAP.other;const e=day(it.day);
+  e[k]=(n(e[k])+n(it.amount)).toFixed(2);
+  if(rem&&!e.remark)e.remark=rem;else if(rem&&!e.remark.includes(rem))e.remark+=' / '+rem;
+  it.done=true;
+}
+$('rcfile').addEventListener('change',async ev=>{
+  const files=Array.from(ev.target.files||[]);ev.target.value='';if(!files.length||!sample)return;
+  const im=$('impmsg');const max=(rlim&&rlim.images&&rlim.images.maxCount)||5;
+  im.textContent=`AI 正在看 ${files.length} 张收据…（大约十几秒）`;$('rcbtn').style.opacity=.5;
+  let got=0;
+  try{
+    for(let s=0;s<files.length;s+=max){
+      const part=files.slice(s,s+max),blobs=await Promise.all(part.map(shrink));
+      const res=await sample.json(PROMPT(),{images:blobs,modelTier:'default',cache:false});
+      for(const x of (res&&Array.isArray(res.items)?res.items:[])){
+        const f=part[(+x.image||1)-1]||part[0];let day_=D,warn='';
+        const m=String(x.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if(m){if(+m[1]===Y&&+m[2]===M+1&&+m[3]<=dim())day_=+m[3];else warn=`收据日期是 ${m[3]}/${m[2]}/${m[1]}，不是这个月`}else warn='看不到日期，请选是哪一天';
+        ritems.push({src:URL.createObjectURL(f),day:day_,type:RMAP[x.type]?x.type:'other',amount:n(x.amount)?n(x.amount).toFixed(2):'',what:String(x.what||'').slice(0,60),warn});got++}
+    }
+    im.textContent=got?`✓ 读到 ${got} 笔，请在下面检查后按"填进去"。`:'这些照片里看不到可以 claim 的金额，请拍清楚一点再试。';
+  }catch(err){im.textContent=err&&err.code==='not_granted'?'AI 读不到（请检查 OpenRouter key）。':err&&err.code==='rate_limited'?'用得太快了，等一下再试。':'读不到收据（'+(err&&err.code||'error')+'），请再试一次。'}
+  $('rcbtn').style.opacity=1;renderReview();
+});
+$('rcv').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='rclose'){ritems=[];renderReview();return}
+  if(b.id==='rall')ritems.filter(x=>!x.warn).forEach(applyItem);else if(b.dataset.rapply)applyItem(ritems[+b.dataset.rapply]);else return;
+  save();renderReview();renderStrip();renderDay();renderSide()});
+$('rcv').addEventListener('change',ev=>{const t=ev.target,it=ritems[+t.dataset.ri];if(!it||it.done)return;
+  if(t.dataset.f==='day'){it.day=+t.value;it.warn=''}else if(t.dataset.f==='type')it.type=t.value;else it.amount=t.value.replace(/[^0-9.]/g,'')});
+(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;rlim=await sample.limits().catch(()=>null);if(rlim&&rlim.images){$('rcbtn').hidden=false}}catch(e){}})();
+
+prof={...DEFPROF,...(lsGet('claim:prof')||{})};extra=lsGet('claim:extra')||[];
+renderProf();load();busy(true);setTimeout(()=>busy(false),12000);
+(async()=>{try{
+  const [d,u]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+  if(!d||!u){busy(false);return}db=d;uid=await u.id();if(!uid){db=null;busy(false);return}
+  const s=await within(db.doc(`data/users/${uid}/settings`).get(),8000).catch(()=>null);
+  if(s){
+  if(s.exists){const v=s.data()||{};if(v.prof)prof={...DEFPROF,...v.prof};if(Array.isArray(v.extra))extra=v.extra;renderProf()}}
+  $('sync').textContent='✓ 资料会存到网上（手机、电脑都看得到）';await load();
+}catch(e){busy(false)}})();
+}
+</script>
+
+</body></html>

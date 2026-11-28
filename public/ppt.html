@@ -1,0 +1,274 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#4fb3e8"><meta name="apple-mobile-web-app-capable" content="yes">
+<script src="/site.js"></script>
+<title>Billion Scan PPT</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work tool, one person, phone and computer
+   IDEA her own PowerPoint: each debit note is one slide, built by tapping
+   PICTURE a live 16:9 slide preview on every card: two-line title + shelf photos
+   COLOUR white, ink navy #10223a, sky #4fb3e8 bands, orange #ff7a1a for the download
+   TYPE Outfit for numbers and titles, system sans for Chinese
+   LAYOUT sticky bar with slide count + download; action band; slide cards (preview left, fields right at 900px; stacked on phone) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#eef4fa);--mut:light-dark(#5a6b80,#9fb1c4);--sky:light-dark(#4fb3e8,#3a9fd6);--skyt:light-dark(#e3f3fc,#14304a);--line:light-dark(#d5e1ec,#244060);--card:light-dark(#f6fafd,#102238);--or:#ff7a1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip;margin:0}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--sky);z-index:11}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--sky);color:#0b1726;padding-block:10px}
+.in{max-width:1180px;margin:0 auto}
+.barin{display:flex;align-items:center;gap:12px}
+.barin h1{font:700 24px/1.05 Outfit,system-ui;letter-spacing:-.02em;margin:0;flex:1}
+.barin h1 small{display:block;font:500 14px system-ui;margin-top:2px}
+.dl{height:48px;padding:0 18px;border:0;border-radius:12px;background:#10223a;color:#fff;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px auto;background:var(--skyt);border-radius:14px;padding:10px 12px}
+.big{display:inline-flex;align-items:center;height:50px;padding:0 18px;border-radius:12px;background:var(--sky);color:#0b1726;font-weight:700;cursor:pointer;border:0;font-size:16px;white-space:nowrap}
+.big.alt{background:var(--bg);border:1.5px solid var(--line);color:var(--ink);font-weight:600}
+.act p{margin:0;flex:1;min-width:220px;font-size:15px}
+.list{display:grid;gap:16px;padding-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:14px}
+@media(min-width:900px){.card{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}.prev{position:sticky;top:84px}}
+.prev{aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:6px;container-type:inline-size;position:relative;overflow:hidden;box-shadow:0 1px 0 var(--line)}
+.prev .t{position:absolute;left:6.9%;top:5.3%;right:6.9%;height:19.3%;display:flex;flex-direction:column;justify-content:center;color:#000;font:300 3.3cqw/1.18 Calibri,"Segoe UI",system-ui;white-space:nowrap;overflow:hidden}
+.prev .ph{position:absolute;top:35.3%;height:61.3%;left:0;right:0;display:flex;justify-content:center;gap:1.9cqw}
+.prev .ph img{height:100%;width:auto;max-width:44%;object-fit:cover}
+.prev .ph .no{height:100%;aspect-ratio:3/4;border:2px dashed #c9d6e2;display:flex;align-items:center;justify-content:center;color:#8aa0b5;font-size:3cqw;text-align:center;padding:4px}
+.prev .num{position:absolute;right:8px;bottom:6px;font:600 12px Outfit;color:#8aa0b5}
+.f{display:grid;gap:12px}
+.lab{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.ob{min-height:44px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer}
+.ob.on{background:var(--sky);border-color:var(--sky);color:#0b1726;font-weight:600}
+.ob.sm{font-size:14px;min-height:40px;padding:4px 10px}
+.ob:active{transform:scale(.96)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+input.tx{width:100%;height:46px;font:600 17px Outfit,system-ui;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.per{display:flex;gap:6px;align-items:center}.per span{color:var(--mut)}
+.phs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.th{position:relative;width:64px;height:84px}.th img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.th button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:16px;cursor:pointer}
+.addp{display:inline-flex;align-items:center;justify-content:center;width:64px;height:84px;border-radius:8px;border:1.5px dashed var(--sky);color:var(--sky);font-size:14px;text-align:center;cursor:pointer;line-height:1.2}
+.tools{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.tools .ob{color:var(--mut)}
+.st{font-size:14px;color:var(--mut);margin:0}.st.busy{color:var(--or)}
+.empty{text-align:center;padding:36px 16px;border:2px dashed var(--line);border-radius:18px;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 0 40px;border-top:1px solid var(--line)}
+.foot input{flex:1;min-width:220px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.dnth{width:56px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);float:right;margin-left:8px}
+.msg{font-size:14px;color:var(--mut);width:100%;margin:0}
+</style>
+
+<style>img{max-width:100%}[hidden]{display:none!important}</style>
+</head><body>
+<div class="bar pad"><div class="in barin">
+  <h1>Billion Scan Data PPT<small id="cnt">0 张 slide</small></h1>
+  <button class="dl" id="dl1">分享 PPT</button>
+</div></div>
+
+<div class="pad"><div class="in">
+  <div class="act">
+    <button class="big" id="dnbtn">拍 Debit Note</button>
+    <input type="file" id="dnfile" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
+    <button class="big alt" id="blank">+ 自己填一张</button>
+    <p id="topmsg">拍 Billion 的 Debit Note，AI 会读出分行、日期、DN 号码和货品。可以一次拍几张，每张变一页 slide。</p>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="foot">
+    <input class="tx" id="fname" aria-label="文件名字">
+    <button class="dl" id="dl2" style="background:var(--or)">分享 / 下载 PPT</button>
+    <button class="ob" id="wipe">全部清掉，开新的</button>
+    <p class="msg" id="msg">手机做好，电脑打开同一个链接也看得到，可以在电脑下载。</p>
+  </div>
+</div></div>
+
+<input type="file" id="phfile" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script>
+{
+const BRANCHES=['MJ','IKD','HM','Pangkor','Pantai Remis'];
+const PRODUCTS=['Potato','Koala Kids','Bake Story','Joystix','Tomo','Layer Cake','Toasty'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dmy=d=>`${d.getDate()}-${d.getMonth()+1}-${String(d.getFullYear()).slice(2)}`;
+const now=new Date(),pm=new Date(now.getFullYear(),now.getMonth()-1,1),pmLast=new Date(now.getFullYear(),now.getMonth(),0);
+const at=day=>dmy(new Date(pm.getFullYear(),pm.getMonth(),day));
+const PERIODS=[[at(1),at(21)],[at(22),dmy(pmLast)],[at(1),dmy(pmLast)]];
+let slides=[],imgs={},urls={},remote={},rid={},cdb=null,cuid=null,assets=null,stamp=0,sample=null,sampleReady=null,rlim=null,target=null,mem=false;
+const uid=()=>Math.random().toString(36).slice(2,10);
+const title1=s=>`Billion ${s.branch||'…'} scan data ${s.from||'…'} to ${s.to||'…'}`;
+const title2=s=>`Date-${s.date||'…'} Dn No-${s.ref||'…'} ${s.desc||''}`.trim();
+const url=k=>urls[k]||(imgs[k]?(urls[k]=URL.createObjectURL(imgs[k])):(remote[k]&&(remote[k].startsWith('/_blob/')||remote[k].startsWith('/api/photo/'))?remote[k]:''));
+const has=k=>!!(imgs[k]||remote[k]);
+const blobOf=async k=>imgs[k]||(remote[k]?await (await fetch(remote[k])).blob():null);
+
+// ---- storage: IndexedDB on this device (photos are big), memory if blocked ----
+let idb=null;
+const until=(pr,ms,fb)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r(fb),ms))]);
+const open=()=>until(new Promise(res=>{try{const r=indexedDB.open('billion-ppt',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}}),2500,null);
+const tx=(mode,fn)=>new Promise(res=>{if(!idb)return res(null);try{const t=idb.transaction('kv',mode),s=t.objectStore('kv');const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>res(null)}catch(e){res(null)}});
+const put=(k,v)=>tx('readwrite',s=>s.put(v,k));
+const del=k=>tx('readwrite',s=>s.delete(k));
+const get=k=>until(tx('readonly',s=>s.get(k)),2500,null);
+let sv=null;
+const snap=()=>({slides:slides.map(({busy,sure,...s})=>s),remote,rid,at:stamp});
+const save=()=>{stamp=Date.now();clearTimeout(sv);sv=setTimeout(async()=>{const d=JSON.parse(JSON.stringify(snap()));put('slides',d);
+  if(cdb&&cuid){try{await cdb.doc(`data/users/${cuid}/billion`).set(d);sync('✓ 已存到云端，电脑打开同一个链接就看得到。')}catch(e){sync('只存在这台机，云端存不到（'+(e&&e.code||'error')+'）。请检查网络。')}}},600)};
+const sync=t=>{const el=$('msg');if(el&&!el.dataset.busy)el.textContent=t};
+async function upPhoto(k){if(!assets||remote[k]||!imgs[k])return;try{const r=await assets.upload(imgs[k]);remote[k]=r.url;rid[k]=r.id;save()}catch(e){sync('照片上传不到云端（'+(e&&e.code||'error')+'），只存在这台机。')}}
+async function addImg(blob){const k='i'+uid();imgs[k]=blob;await put('img:'+k,blob);upPhoto(k);return k}
+function gc(){const used=new Set(slides.flatMap(s=>s.photos.concat(s.dn?[s.dn]:[])));for(const k in imgs)if(!used.has(k)){delete imgs[k];if(urls[k])URL.revokeObjectURL(urls[k]);delete urls[k];del('img:'+k)}
+  for(const k in remote)if(!used.has(k)){if(assets&&rid[k])assets.delete(rid[k]).catch(()=>{});delete remote[k];delete rid[k]}}
+
+async function shrink(file,max){
+  try{const b=await createImageBitmap(file);const k=Math.min(1,max/Math.max(b.width,b.height));
+    const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.86))}catch(e){return file}
+}
+const newSlide=(o={})=>({id:uid(),branch:'',from:'',to:'',date:'',ref:'',desc:'',photos:[],...o});
+
+function render(){
+  $('cnt').textContent=`${slides.length} 张 slide`;
+  if(!$('fname').dataset.touched)$('fname').value=defName();
+  if(!slides.length){$('list').innerHTML=`<div class="empty"><b>还没有 slide</b>按上面的"拍 Debit Note"开始。拍完再加排货的照片。</div>`;return}
+  $('list').innerHTML=slides.map((s,i)=>{
+    const ph=s.photos.length?s.photos.map(k=>`<img src="${url(k)}" alt="">`).join(''):'<div class="no">排货照片</div>';
+    const bb=(f,list)=>list.map(v=>`<button class="ob${s[f]===v?' on':''}" data-i="${i}" data-set="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+    const per=PERIODS.map(([a,b])=>`<button class="ob sm${s.from===a&&s.to===b?' on':''}" data-i="${i}" data-per="${a}|${b}">${a} 到 ${b}</button>`).join('');
+    return `<div class="card" id="c${s.id}">
+      <div class="prev"><div class="t"><div>${esc(title1(s))}</div><div>${esc(title2(s))}</div></div><div class="ph">${ph}</div><div class="num">${i+1}</div></div>
+      <div class="f">
+        ${s.dn&&has(s.dn)?`<img class="dnth" src="${url(s.dn)}" alt="Debit Note">`:''}${s.busy?`<p class="st busy">AI 正在读这张 Debit Note…</p>`:s.note?`<p class="st">${esc(s.note)}</p>`:''}
+        <div><p class="lab">分行 Branch</p><div class="btns">${bb('branch',BRANCHES)}</div></div>
+        <div><p class="lab">Scan data 日期</p><div class="per"><input class="tx" data-i="${i}" data-f="from" value="${esc(s.from)}" placeholder="1-10-26"><span>到</span><input class="tx" data-i="${i}" data-f="to" value="${esc(s.to)}" placeholder="21-10-26"></div><div class="btns" style="margin-top:8px">${per}</div></div>
+        <div class="two"><div><p class="lab">Date</p><input class="tx" data-i="${i}" data-f="date" value="${esc(s.date)}" placeholder="13-11-26"></div><div><p class="lab">Dn No</p><input class="tx" data-i="${i}" data-f="ref" inputmode="numeric" value="${esc(s.ref)}" placeholder="33730"></div></div>
+        <div><p class="lab">货品 Description</p><div class="btns">${bb('desc',PRODUCTS)}</div><input class="tx" style="margin-top:8px;font-weight:500" data-i="${i}" data-f="desc" value="${esc(s.desc)}" placeholder="别的货品，自己打"></div>
+        <div><p class="lab">排货照片（1 到 2 张）</p><div class="phs">${s.photos.map((k,j)=>`<div class="th"><img src="${url(k)}" alt=""><button data-i="${i}" data-rmp="${j}" aria-label="删照片">×</button></div>`).join('')}<button class="addp" data-i="${i}" data-addp="1">+ 加照片</button>${i>0&&slides[i-1].photos.length?`<button class="ob sm" data-i="${i}" data-copy="1">用上一张的照片</button>`:''}</div></div>
+        <div class="tools"><button class="ob sm" data-i="${i}" data-mv="-1">↑ 上移</button><button class="ob sm" data-i="${i}" data-mv="1">↓ 下移</button><button class="ob sm" data-i="${i}" data-dup="1">复制这张</button><button class="ob sm" data-i="${i}" data-del="1">${s.sure?'确定删？':'删这张'}</button></div>
+      </div></div>`}).join('');
+}
+function defName(){const s=slides[0];return s&&s.from&&s.to?`Billion scan data-${s.from} to ${s.to}`:'Billion scan data'}
+
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i,s=slides[i];
+  if(b.id==='blank'){const last=slides[slides.length-1];slides.push(newSlide(last?{branch:last.branch,from:last.from,to:last.to,date:last.date}:{}));save();render();document.getElementById('c'+slides[slides.length-1].id).scrollIntoView({behavior:'smooth'});return}
+  if(b.id==='dnbtn'){$('dnfile').click();return}
+  if(b.id==='dl1'||b.id==='dl2'){download();return}
+  if(b.id==='wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='确定全部清掉？';return}slides=[];gc();save();b.textContent='全部清掉，开新的';delete b.dataset.sure;$('fname').dataset.touched='';render();return}
+  if(!s)return;
+  if(b.dataset.set){s[b.dataset.set]=s[b.dataset.set]===b.dataset.v?'':b.dataset.v}
+  else if(b.dataset.per){const[a,c]=b.dataset.per.split('|');s.from=a;s.to=c}
+  else if(b.dataset.addp){target=i;$('phfile').click();return}
+  else if(b.dataset.rmp!==undefined){s.photos.splice(+b.dataset.rmp,1);gc()}
+  else if(b.dataset.copy){s.photos=slides[i-1].photos.slice(0,2)}
+  else if(b.dataset.mv){const j=i+(+b.dataset.mv);if(j<0||j>=slides.length)return;[slides[i],slides[j]]=[slides[j],slides[i]]}
+  else if(b.dataset.dup){slides.splice(i+1,0,{...JSON.parse(JSON.stringify(s)),id:uid(),ref:'',desc:''})}
+  else if(b.dataset.del){if(!s.sure){s.sure=1;render();return}slides.splice(i,1);gc()}
+  else return;
+  save();render();
+});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='fname'){t.dataset.touched=1;return}
+  if(!t.dataset.f)return;const s=slides[+t.dataset.i];if(!s)return;s[t.dataset.f]=t.value.trim();
+  const c=$('c'+s.id);if(c){const tt=c.querySelectorAll('.t div');tt[0].textContent=title1(s);tt[1].textContent=title2(s);
+    if(t.dataset.f==='desc')c.querySelectorAll('[data-set="desc"]').forEach(x=>x.classList.toggle('on',x.dataset.v===s.desc))}
+  if(!$('fname').dataset.touched)$('fname').value=defName();save()});
+
+$('phfile').addEventListener('change',async ev=>{const files=Array.from(ev.target.files||[]);ev.target.value='';const s=slides[target];if(!s||!files.length)return;
+  for(const f of files.slice(0,Math.max(0,2-s.photos.length)||2)){const k=await addImg(await shrink(f,1280));if(s.photos.length>=2)s.photos.shift();s.photos.push(k)}
+  gc();save();render()});
+
+// ---- read Debit Notes with Claude ----
+const PROMPT=`These are photos of Billion supermarket DEBIT NOTES issued to the supplier Win2 Food Marketing (Perak, Malaysia). For each photo return one item:
+- image: photo number, counting from 1
+- branch: which Billion branch, from the printed header. Map: Sri Manjung/Manjung/Lumut -> "MJ"; Seri Iskandar/Sri Iskandar -> "IKD"; Hutan Melintang -> "HM"; Pangkor -> "Pangkor"; Pantai Remis -> "Pantai Remis". Otherwise the town name.
+- from, to: the scan data period handwritten in the description, like "1-10-26 To 21-10-26". Write each as D-M-YY with no leading zeros (e.g. "1-10-26").
+- date: the DATE field of the debit note, as D-M-YY (e.g. "13-11-26")
+- ref: the REF NO / DN number, digits only
+- description: the product, one of ${PRODUCTS.map(p=>`"${p}"`).join(', ')} when it matches (Potato Crisp -> "Potato", Kola/Koala Kids -> "Koala Kids", Joy Stick -> "Joystix"), otherwise the short product name written.
+Use "" for anything you cannot read. Reply with JSON only: {"items":[...]}`;
+$('dnfile').addEventListener('change',async ev=>{
+  const files=Array.from(ev.target.files||[]);ev.target.value='';const tm=$('topmsg');
+  if(!files.length){tm.textContent='没有收到照片，请再按一次"拍 Debit Note"。';return}
+  tm.textContent=`收到 ${files.length} 张照片，准备中…`;
+  const last=slides[slides.length-1];
+  const made=[];for(const f of files){const s=newSlide({busy:true,branch:last?last.branch:'',from:last?last.from:'',to:last?last.to:''});
+    try{s.dn=await addImg(await shrink(f,1600))}catch(e){}slides.push(s);made.push(s)}
+  render();made[0]&&$('c'+made[0].id).scrollIntoView({behavior:'smooth'});
+  await until(sampleReady||Promise.resolve(),12000);
+  if(!sample){made.forEach(s=>{s.busy=false;s.note='这里不能用 AI 读照片（请检查网络或 OpenRouter key）。照片已经放上来，请对着自己填。'});save();render();
+    tm.textContent='AI 读不到，可以看着照片自己填。';return}
+  const max=(rlim&&rlim.images&&rlim.images.maxCount)||5;
+  tm.textContent=`AI 正在读 ${files.length} 张 Debit Note…`;
+  for(let o=0;o<files.length;o+=max){
+    const part=files.slice(o,o+max),group=made.slice(o,o+max);
+    try{const blobs=group.map((s,k)=>imgs[s.dn]||part[k]);
+      const r=await sample.json(PROMPT,{images:blobs,modelTier:'default',cache:false});
+      const items=r&&Array.isArray(r.items)?r.items:[];
+      group.forEach((s,k)=>{const it=items.find(x=>+x.image===k+1)||items[k]||{};
+        const br=String(it.branch||'').trim(),bm=BRANCHES.find(x=>x.toLowerCase()===br.toLowerCase());
+        const pd=String(it.description||'').trim(),pmatch=PRODUCTS.find(x=>x.toLowerCase()===pd.toLowerCase());
+        Object.assign(s,{branch:bm||br,from:String(it.from||'').trim(),to:String(it.to||'').trim(),date:String(it.date||'').trim(),ref:String(it.ref||'').replace(/\D/g,''),desc:pmatch||pd,busy:false,
+          note:'AI 读好了，请看一看有没有错，再加排货照片。'})})
+    }catch(err){const c=err&&(err.code||err.message)||'';group.forEach(s=>{s.busy=false;s.note=c==='not_granted'?'AI 读不到（请检查 OpenRouter key），请自己填。':c==='rate_limited'?'用得太快了，等一下再试，或者自己填。':`AI 读不到这张（${c}），请看着照片自己填。`})}
+    save();render()}
+  tm.textContent='读好了。每一张请检查后加排货照片，最后按"下载 PPT"。';
+});
+
+// ---- build the PowerPoint, same layout as her slides ----
+const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const ratio=b=>createImageBitmap(b).then(x=>x.width/x.height).catch(()=>.75);
+async function download(){
+  const m=$('msg');
+  if(!slides.length){m.textContent='还没有 slide。';return}
+  if(!window.PptxGenJS){m.textContent='PPT 工具还没加载好，等几秒再按。';return}
+  const miss=slides.findIndex(s=>!s.branch||!s.date||!s.ref);
+  m.dataset.busy=1;m.textContent='正在做 PPT…';
+  try{
+    const p=new PptxGenJS();p.layout='LAYOUT_WIDE';
+    for(const s of slides){const sl=p.addSlide();
+      sl.addText([{text:title1(s),options:{breakLine:true}},{text:title2(s)}],{x:.92,y:.4,w:11.5,h:1.45,fontFace:'Calibri Light',fontSize:32,color:'000000',valign:'middle',align:'left',margin:0,fit:'shrink'});
+      const H=4.6,gap=.25,ph=[];for(const k of s.photos){const bl=await blobOf(k).catch(()=>null);if(bl)ph.push({d:await toData(bl),r:await ratio(bl)})}
+      const ws=ph.map(x=>Math.min(H*x.r,6));const tot=ws.reduce((a,b)=>a+b,0)+gap*Math.max(0,ph.length-1);let x=(13.333-tot)/2;
+      ph.forEach((q,j)=>{const h=ws[j]/q.r;sl.addImage({data:q.d,x,y:2.65+(H-h)/2,w:ws[j],h});x+=ws[j]+gap})}
+    const buf=await p.write({outputType:'arraybuffer'});
+    const fn=($('fname').value.trim()||'Billion scan data').replace(/[\\/:*?"<>|]/g,'-')+'.pptx';
+    const dl=await window.claude?.use?.('downloads');
+    if(dl)await dl.save({filename:fn,data:buf});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=fn;a.click()}
+    m.textContent=`✓ 完成 ${fn}（${slides.length} 张）。`+(miss>=0?` 第 ${miss+1} 张还缺分行、日期或 DN 号码，请检查。`:' 放进 Google Drive 就好了。');
+  delete m.dataset.busy;}catch(err){delete m.dataset.busy;m.textContent=err&&err.code==='declined'?'取消了下载。':err&&err.code==='host_unavailable'?'这个 app 不能存文件，请用浏览器或电脑打开再按一次。':'做不到 PPT，请再试一次。'}
+}
+
+render();
+sampleReady=(async()=>{try{sample=await window.claude?.use?.('sample');if(sample)rlim=await until(sample.limits().catch(()=>null),8000,null);if(!rlim||!rlim.images){sample=null;$('topmsg').textContent='这里不能用 AI 读照片（请检查网络或 OpenRouter key）。照片还是可以放，自己填资料。'}}catch(e){sample=null}})();
+(async()=>{
+  idb=await open();
+  const saved=await get('slides');
+  const apply=async v=>{const arr=Array.isArray(v)?v:(v&&v.slides)||[];remote=(v&&v.remote)||{};rid=(v&&v.rid)||{};stamp=(v&&v.at)||0;
+    slides=arr.map(s=>({...s,busy:false,sure:0}));
+    for(const k of new Set(slides.flatMap(s=>s.photos.concat(s.dn?[s.dn]:[]))))if(!imgs[k]){const b=await get('img:'+k);if(b)imgs[k]=b}
+    slides.forEach(s=>s.photos=s.photos.filter(has))};
+  if(saved)await apply(saved);
+  if(!idb)$('msg').textContent='这里存不到资料，做完请马上下载 PPT。';
+  render();
+  // cloud: same data on phone and computer
+  try{const [d,u,a]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user'),window.claude?.use?.('assets')]);
+    assets=a||null;if(d&&u){cuid=await u.id();if(cuid)cdb=d}
+    if(cdb){const c=await until(cdb.doc(`data/users/${cuid}/billion`).get(),10000,null);
+      const cv=c&&c.exists?c.data():null;
+      if(cv&&(cv.at||0)>stamp){await apply(cv);put('slides',JSON.parse(JSON.stringify(snap())));render();sync('✓ 已从云端载入，最后更新 '+new Date(cv.at).toLocaleString())}
+      else sync(slides.length?'✓ 资料会存到云端，电脑打开同一个链接就看得到。':'资料会存到云端，手机做、电脑下载都可以。')}
+    else sync('这里只能存在这台机，做完请马上下载 PPT。');
+    if(assets){for(const k in imgs)if(!remote[k])await upPhoto(k)}else if(cdb)sync('照片上传不到，只存在这台机。');
+    if(cdb&&slides.length)save();
+  }catch(e){}
+})();
+}
+</script>
+
+</body></html>

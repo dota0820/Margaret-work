@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>妈妈的工作 App</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#4fb3e8"><meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#eef4fa);--mut:light-dark(#5a6b80,#9fb1c4);--sky:#4fb3e8;--line:light-dark(#d5e1ec,#244060);--card:light-dark(#f6fafd,#102238)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.top{background:var(--sky);color:#0b1726;padding:calc(28px + env(safe-area-inset-top)) max(5vw,16px) 28px}
+.top h1{font:700 clamp(30px,6vw,44px)/1.05 Outfit,system-ui;letter-spacing:-.02em;margin:0 0 6px}
+.top p{margin:0;font-size:16px}
+main{max-width:900px;margin:0 auto;padding:24px max(5vw,16px) 48px}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.app{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:22px}
+.app:active{transform:scale(.98)}
+.app b{display:block;font:700 26px/1.1 Outfit,system-ui;margin:12px 0 6px}
+.app span{color:var(--mut);font-size:15px}
+.ic{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font:700 26px Outfit;color:#fff}
+.login{max-width:420px}
+.login label{display:block;font-weight:600;margin-bottom:8px}
+.login input{width:100%;height:58px;font:700 26px Outfit;letter-spacing:.3em;text-align:center;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.login button{width:100%;height:56px;margin-top:12px;border:0;border-radius:14px;background:#10223a;color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.err{color:#d9480f;min-height:24px;margin:10px 0 0}
+.tip{margin-top:28px;color:var(--mut);font-size:15px;border-top:1px solid var(--line);padding-top:16px}
+</style></head><body>
+<div class="top"><h1>妈妈的工作 App</h1><p>Monthly Claim 和 Billion Scan Data PPT</p></div>
+<main>
+  <form class="login" id="login" hidden>
+    <label for="pin">请输入密码 (PIN)</label>
+    <input id="pin" inputmode="numeric" autocomplete="current-password" required>
+    <button type="submit">进入</button>
+    <p class="err" id="err"></p>
+  </form>
+  <div id="home" hidden>
+    <div class="apps">
+      <a class="app" href="/claim.html"><div class="ic" style="background:#ff7a1a">RM</div><b>Monthly Claim</b><span>每天按 outlet、拍收据，月底分享 Excel</span></a>
+      <a class="app" href="/ppt.html"><div class="ic" style="background:#4fb3e8">B</div><b>Billion Scan PPT</b><span>拍 Debit Note、加排货照片，分享 PPT</span></a>
+    </div>
+    <p class="tip">放到手机主画面：iPhone 用 Safari 按分享 → “加入主画面”；Android 用 Chrome 按 ⋮ → “加到主画面”。电脑用 Chrome 打开，网址栏右边按“安装”，就会变成电脑上的 app。</p>
+  </div>
+</main>
+<script>
+{
+const next=new URLSearchParams(location.search).get('next');
+const go=()=>{if(next&&/^\/[a-z]+\.html$/.test(next))location.href=next;else{document.getElementById('home').hidden=false;document.getElementById('login').hidden=true}};
+fetch('/api/login',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{
+  if(j.ok)go();else{document.getElementById('login').hidden=false;if(!j.configured)document.getElementById('err').textContent='还没设定密码（APP_PIN）。';document.getElementById('pin').focus()}
+}).catch(()=>{document.getElementById('login').hidden=false;document.getElementById('err').textContent='连不上，请检查网络。'});
+document.getElementById('login').addEventListener('submit',async e=>{
+  e.preventDefault();const err=document.getElementById('err');err.textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({pin:document.getElementById('pin').value})});
+    if(r.ok)go();else err.textContent=r.status===403?'密码不对，请再试。':'暂时进不去，请再试。'}catch(x){err.textContent='连不上，请检查网络。'}
+});
+}
+</script>
+</body></html>
