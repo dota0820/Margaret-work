@@ -463,4 +463,52 @@ renderProf();load();busy(true);setTimeout(()=>busy(false),12000);
 }
 </script>
 
+<style>
+.zv{position:fixed;inset:0;z-index:200;background:#05101c;touch-action:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+.zv img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;will-change:transform;-webkit-user-drag:none}
+.zv .zb{position:absolute;display:flex;gap:10px;right:max(12px,env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
+.zv .zb.bot{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;right:auto;transform:translateX(-50%)}
+.zv button{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#10223a;font:700 26px/1 system-ui;cursor:pointer}
+.zv .zh{position:absolute;left:0;right:0;bottom:calc(80px + env(safe-area-inset-bottom,0px));text-align:center;color:#cfe0ef;font:14px system-ui}
+.zoomable{cursor:zoom-in}
+</style>
+<script>
+{
+// Tap any photo to see it full screen: pinch or double-tap to zoom, drag to move, + / − and mouse wheel on computer.
+const SEL='.dnth,.th img,.prev .ph img,.ri img';
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest(SEL);if(t)t.classList.add('zoomable')});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest(SEL);if(!t||!t.src)return;e.preventDefault();e.stopPropagation();open(t.src)},true);
+function open(src){
+  const v=document.createElement('div');v.className='zv';v.setAttribute('role','dialog');v.setAttribute('aria-label','看照片');
+  v.innerHTML='<img alt=""><div class="zb"><button class="x" aria-label="关掉">×</button></div><div class="zh">两只手指拉开放大，按两下也可以</div><div class="zb bot"><button class="m" aria-label="缩小">−</button><button class="f" aria-label="原来大小">⤢</button><button class="p" aria-label="放大">+</button></div>';
+  const img=v.querySelector('img');document.body.appendChild(v);
+  let s=1,x=0,y=0,fit=1,W=0,H=0,iw=1,ih=1;
+  const apply=()=>{img.style.transform=`translate(${x}px,${y}px) scale(${s})`};
+  const clamp=()=>{const w=iw*s,h=ih*s;x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,x));y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,y))};
+  const reset=()=>{W=v.clientWidth;H=v.clientHeight;fit=Math.min(W/iw,H/ih);s=fit;x=(W-iw*s)/2;y=(H-ih*s)/2;apply()};
+  const zoomAt=(ns,cx,cy)=>{ns=Math.min(fit*8,Math.max(fit,ns));x=cx-(cx-x)*(ns/s);y=cy-(cy-y)*(ns/s);s=ns;clamp();apply()};
+  img.onload=()=>{iw=img.naturalWidth||1;ih=img.naturalHeight||1;img.style.width=iw+'px';img.style.height=ih+'px';reset()};
+  img.src=src;
+  const close=()=>{v.remove();removeEventListener('resize',reset);removeEventListener('keydown',key)};
+  const key=e=>{if(e.key==='Escape')close()};addEventListener('keydown',key);addEventListener('resize',reset);
+  v.querySelector('.x').onclick=close;
+  v.querySelector('.p').onclick=()=>zoomAt(s*1.6,W/2,H/2);
+  v.querySelector('.m').onclick=()=>zoomAt(s/1.6,W/2,H/2);
+  v.querySelector('.f').onclick=reset;
+  v.addEventListener('wheel',e=>{e.preventDefault();zoomAt(s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+  const pts=new Map();let last=null,lastTap=0,moved=false;
+  v.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;v.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});last=null;moved=false});
+  v.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);const dx=e.clientX-p.x,dy=e.clientY-p.y;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+    if(pts.size===1){x+=dx;y+=dy;clamp();apply()}
+    else if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+      if(last){zoomAt(s*d/last.d,cx,cy);x+=cx-last.cx;y+=cy-last.cy;clamp();apply()}last={d,cx,cy}}});
+  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);last=null;
+    if(!moved&&pts.size===0&&!e.target.closest('button')){const now=Date.now();
+      if(now-lastTap<320){zoomAt(s>fit*1.2?fit:fit*2.5,e.clientX,e.clientY);lastTap=0}else lastTap=now}};
+  v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+}
+}
+</script>
+
 </body></html>
