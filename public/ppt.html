@@ -45,6 +45,14 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .ob.on{background:var(--sky);border-color:var(--sky);color:#0b1726;font-weight:600}
 .ob.sm{font-size:14px;min-height:40px;padding:4px 10px}
 .ob:active{transform:scale(.96)}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.2fr);gap:6px;align-items:center}
+.calc span{color:var(--mut);font-weight:700}
+.calc .tot{color:var(--or)}
+.chk{margin:6px 0 0;font-size:14px;color:var(--mut);min-height:20px}.chk.bad{color:#d9480f;font-weight:600}.chk.ok{color:#0d8a55}
+.sumbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 16px}
+.sumbox h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sumbox h3 b{font:700 26px Outfit,system-ui;color:var(--or);white-space:nowrap}
+.sumbox table{width:100%;border-collapse:collapse;font-size:15px}.sumbox td{padding:5px 2px;border-top:1px solid var(--line)}.sumbox td:last-child{text-align:right;font-family:Outfit;font-weight:600;white-space:nowrap}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
 input.tx{width:100%;height:46px;font:600 17px Outfit,system-ui;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
 .per{display:flex;gap:6px;align-items:center}.per span{color:var(--mut)}
@@ -89,6 +97,7 @@ input.tx{width:100%;height:46px;font:600 17px Outfit,system-ui;border:1.5px soli
     <p id="topmsg">拍照或从相册选 Billion 的 Debit Note，AI 会读出分行、日期、DN 号码和货品。可以一次拍几张，每张变一页 slide。</p>
   </div>
   <div class="list" id="list"></div>
+  <div class="sumbox" id="sumbox" hidden></div>
   <div class="foot">
     <input class="tx" id="fname" aria-label="文件名字">
     <button class="dl" id="dl2" style="background:var(--or)">分享 / 下载 PPT</button>
@@ -141,10 +150,24 @@ async function shrink(file,max){
     const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.86))}catch(e){return file}
 }
+const num=v=>{const x=parseFloat(String(v??'').replace(/,/g,''));return isFinite(x)?x:0};
+const money=x=>x.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+function chkHtml(s){const q=num(s.qty),r=num(s.rate),t=num(s.total);
+  if(!q||!r)return t?`Total RM ${money(t)}`:'';const c=Math.round(q*r*100)/100;
+  if(!t||!s.totalManual)return `= RM ${money(c)}（自动算好）`;
+  return Math.abs(c-t)<0.005?`✓ ${q} × ${r} = ${money(c)}，跟 DN 一样`:`⚠ ${q} × ${r} = ${money(c)}，但 DN 写 ${money(t)}，请检查`}
+const chkCls=s=>{const q=num(s.qty),r=num(s.rate),t=num(s.total);return q&&r&&t?(Math.abs(Math.round(q*r*100)/100-t)<0.005?'chk ok':'chk bad'):'chk'};
+function updTotals(){
+  const tot=slides.reduce((a,s)=>a+num(s.total),0),miss=slides.filter(s=>!num(s.total)).length;
+  $('cnt').textContent=`${slides.length} 张 slide · 总数 RM ${money(tot)}`;
+  const box=$('sumbox');if(!slides.length){box.hidden=true;return}box.hidden=false;
+  const by={};slides.forEach(s=>{const k=s.branch||'没写分行';by[k]=(by[k]||{t:0,c:0});by[k].t+=num(s.total);by[k].c++});
+  box.innerHTML=`<h3><span>Debit Note 总数（${slides.length} 张）</span><b>RM ${money(tot)}</b></h3><table>${Object.entries(by).map(([k,v])=>`<tr><td>Billion ${esc(k)}（${v.c} 张）</td><td>RM ${money(v.t)}</td></tr>`).join('')}</table>${miss?`<p class="chk bad">还有 ${miss} 张没有 Total。</p>`:''}`;
+}
 const newSlide=(o={})=>({id:uid(),branch:'',from:'',to:'',date:'',ref:'',desc:'',photos:[],...o});
 
 function render(){
-  $('cnt').textContent=`${slides.length} 张 slide`;
+  updTotals();
   if(!$('fname').dataset.touched)$('fname').value=defName();
   if(!slides.length){$('list').innerHTML=`<div class="empty"><b>还没有 slide</b>按上面的"拍 Debit Note"开始。拍完再加排货的照片。</div>`;return}
   $('list').innerHTML=slides.map((s,i)=>{
@@ -159,6 +182,7 @@ function render(){
         <div><p class="lab">分行 Branch</p><div class="btns">${bb('branch',BRANCHES)}</div></div>
         <div><p class="lab">Scan data 日期</p><div class="per"><input class="tx" data-i="${i}" data-f="from" value="${esc(s.from)}" placeholder="1-10-26"><span>到</span><input class="tx" data-i="${i}" data-f="to" value="${esc(s.to)}" placeholder="21-10-26"></div><div class="btns" style="margin-top:8px">${per}</div></div>
         <div class="two"><div><p class="lab">Date</p><input class="tx" data-i="${i}" data-f="date" value="${esc(s.date)}" placeholder="13-11-26"></div><div><p class="lab">Dn No</p><input class="tx" data-i="${i}" data-f="ref" inputmode="numeric" value="${esc(s.ref)}" placeholder="33730"></div></div>
+        <div><p class="lab">数量 × 单价 = Total (RM)</p><div class="calc"><input class="tx" data-i="${i}" data-f="qty" inputmode="decimal" value="${esc(s.qty||'')}" placeholder="132"><span>×</span><input class="tx" data-i="${i}" data-f="rate" inputmode="decimal" value="${esc(s.rate||'')}" placeholder="0.20"><span>=</span><input class="tx tot" data-i="${i}" data-f="total" inputmode="decimal" value="${esc(s.total||'')}" placeholder="26.40"></div><p class="${chkCls(s)}" id="chk${s.id}">${chkHtml(s)}</p></div>
         <div><p class="lab">货品 Description</p><div class="btns">${bb('desc',PRODUCTS)}</div><input class="tx" style="margin-top:8px;font-weight:500" data-i="${i}" data-f="desc" value="${esc(s.desc)}" placeholder="别的货品，自己打"></div>
         <div class="tools"><button class="ob sm" data-i="${i}" data-mv="-1">↑ 上移</button><button class="ob sm" data-i="${i}" data-mv="1">↓ 下移</button><button class="ob sm" data-i="${i}" data-dup="1">复制这张</button><button class="ob sm" data-i="${i}" data-del="1">${s.sure?'确定删？':'删这张'}</button></div>
       </div></div>`}).join('');
@@ -189,7 +213,12 @@ document.addEventListener('click',async ev=>{
   save();render();
 });
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='fname'){t.dataset.touched=1;return}
-  if(!t.dataset.f)return;const s=slides[+t.dataset.i];if(!s)return;s[t.dataset.f]=t.value.trim();
+  if(!t.dataset.f)return;const s=slides[+t.dataset.i];if(!s)return;const f=t.dataset.f;
+  if(f==='qty'||f==='rate'||f==='total'){s[f]=t.value.replace(/[^0-9.,]/g,'');
+    if(f==='total')s.totalManual=!!s.total;
+    else if(!s.totalManual){const q=num(s.qty),r=num(s.rate);s.total=q&&r?(Math.round(q*r*100)/100).toFixed(2):'';const ti=document.querySelector(`#c${s.id} input[data-f="total"]`);if(ti)ti.value=s.total}
+    const ck=$('chk'+s.id);if(ck){ck.textContent=chkHtml(s);ck.className=chkCls(s)}updTotals();save();return}
+  s[f]=t.value.trim();if(f==='branch')updTotals();
   const c=$('c'+s.id);if(c){const tt=c.querySelectorAll('.t div');tt[0].textContent=title1(s);tt[1].textContent=title2(s);
     if(t.dataset.f==='desc')c.querySelectorAll('[data-set="desc"]').forEach(x=>x.classList.toggle('on',x.dataset.v===s.desc))}
   if(!$('fname').dataset.touched)$('fname').value=defName();save()});
@@ -206,6 +235,9 @@ const PROMPT=`These are photos of Billion supermarket DEBIT NOTES issued to the 
 - from, to: the scan data period handwritten in the description, like "1-10-26 To 21-10-26". Write each as D-M-YY with no leading zeros (e.g. "1-10-26").
 - date: the DATE field of the debit note, as D-M-YY (e.g. "13-11-26")
 - ref: the REF NO / DN number, digits only
+- qty: the quantity in the calculation written in the description (e.g. "132x0.20" -> 132), as a number, or "" if none
+- rate: the unit price in that calculation (e.g. 0.20), as a number, or ""
+- total: the TOTAL / AMOUNT written on the debit note in RM, as a number (e.g. 26.40). Read it carefully; do not compute it yourself.
 - description: the product, one of ${PRODUCTS.map(p=>`"${p}"`).join(', ')} when it matches (Potato Crisp -> "Potato", Kola/Koala Kids -> "Koala Kids", Joy Stick -> "Joystix"), otherwise the short product name written.
 Use "" for anything you cannot read. Reply with JSON only: {"items":[...]}`;
 const onDN=async ev=>{
@@ -229,7 +261,7 @@ const onDN=async ev=>{
       group.forEach((s,k)=>{const it=items.find(x=>+x.image===k+1)||items[k]||{};
         const br=String(it.branch||'').trim(),bm=BRANCHES.find(x=>x.toLowerCase()===br.toLowerCase());
         const pd=String(it.description||'').trim(),pmatch=PRODUCTS.find(x=>x.toLowerCase()===pd.toLowerCase());
-        Object.assign(s,{branch:bm||br,from:String(it.from||'').trim(),to:String(it.to||'').trim(),date:String(it.date||'').trim(),ref:String(it.ref||'').replace(/\D/g,''),desc:pmatch||pd,busy:false,
+        Object.assign(s,{branch:bm||br,from:String(it.from||'').trim(),to:String(it.to||'').trim(),date:String(it.date||'').trim(),ref:String(it.ref||'').replace(/\D/g,''),desc:pmatch||pd,qty:num(it.qty)?String(num(it.qty)):'',rate:num(it.rate)?String(num(it.rate)):'',total:num(it.total)?num(it.total).toFixed(2):(num(it.qty)&&num(it.rate)?(Math.round(num(it.qty)*num(it.rate)*100)/100).toFixed(2):''),totalManual:!!num(it.total),busy:false,
           note:'AI 读好了，请看一看有没有错，再加排货照片。'})})
     }catch(err){const c=err&&(err.code||err.message)||'';group.forEach(s=>{s.busy=false;s.note=c==='not_granted'?'AI 读不到（请检查 OpenRouter key），请自己填。':c==='rate_limited'?'用得太快了，等一下再试，或者自己填。':`AI 读不到这张（${c}），请看着照片自己填。`})}
     save();render()}
