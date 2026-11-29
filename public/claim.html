@@ -106,8 +106,10 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:600;padding:8px 0}
 <div class="pad"><div class="imp">
   <label class="impb" for="planfile">导入 Work Plan</label>
   <input type="file" id="planfile" accept=".xlsx" hidden>
-  <label class="impb rc" for="rcfile" id="rcbtn" hidden>拍收据 / 上传</label>
-  <input type="file" id="rcfile" accept="image/*" multiple hidden>
+  <label class="impb rc" for="rcfile" id="rcbtn" hidden>收据：从相册选</label>
+  <label class="impb rc" for="rccam" id="rccbtn" hidden>收据：拍照</label>
+  <input type="file" id="rcfile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden>
+  <input type="file" id="rccam" accept="image/*" capture="environment" hidden>
   <p id="impmsg">每个月开始，先把 Work Plan 的 Excel 放进来，每天的 outlet 会自动填好。收据拍照，AI 会读出日期和金额。</p>
 </div>
 <div class="rcv" id="rcv" hidden></div></div>
@@ -420,7 +422,7 @@ function applyItem(it){
   if(rem&&!e.remark)e.remark=rem;else if(rem&&!e.remark.includes(rem))e.remark+=' / '+rem;
   it.done=true;
 }
-$('rcfile').addEventListener('change',async ev=>{
+const onRc=async ev=>{
   const files=Array.from(ev.target.files||[]);ev.target.value='';if(!files.length||!sample)return;
   const im=$('impmsg');const max=(rlim&&rlim.images&&rlim.images.maxCount)||5;
   im.textContent=`AI 正在看 ${files.length} 张收据…（大约十几秒）`;$('rcbtn').style.opacity=.5;
@@ -438,14 +440,15 @@ $('rcfile').addEventListener('change',async ev=>{
     im.textContent=got?`✓ 读到 ${got} 笔，请在下面检查后按"填进去"。`:'这些照片里看不到可以 claim 的金额，请拍清楚一点再试。';
   }catch(err){im.textContent=err&&err.code==='not_granted'?'AI 读不到（请检查 OpenRouter key）。':err&&err.code==='rate_limited'?'用得太快了，等一下再试。':'读不到收据（'+(err&&err.code||'error')+'），请再试一次。'}
   $('rcbtn').style.opacity=1;renderReview();
-});
+};
+$('rcfile').addEventListener('change',onRc);$('rccam').addEventListener('change',onRc);
 $('rcv').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.id==='rclose'){ritems=[];renderReview();return}
   if(b.id==='rall')ritems.filter(x=>!x.warn).forEach(applyItem);else if(b.dataset.rapply)applyItem(ritems[+b.dataset.rapply]);else return;
   save();renderReview();renderStrip();renderDay();renderSide()});
 $('rcv').addEventListener('change',ev=>{const t=ev.target,it=ritems[+t.dataset.ri];if(!it||it.done)return;
   if(t.dataset.f==='day'){it.day=+t.value;it.warn=''}else if(t.dataset.f==='type')it.type=t.value;else it.amount=t.value.replace(/[^0-9.]/g,'')});
-(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;rlim=await sample.limits().catch(()=>null);if(rlim&&rlim.images){$('rcbtn').hidden=false}}catch(e){}})();
+(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;rlim=await sample.limits().catch(()=>null);if(rlim&&rlim.images){$('rcbtn').hidden=false;$('rccbtn').hidden=false}}catch(e){}})();
 
 prof={...DEFPROF,...(lsGet('claim:prof')||{})};extra=lsGet('claim:extra')||[];
 renderProf();load();busy(true);setTimeout(()=>busy(false),12000);
