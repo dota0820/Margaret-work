@@ -44,6 +44,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .ri small{display:block;color:var(--mut);font-size:13px;margin-top:4px}
 .ri .warn{color:var(--or)}
 .ri.ok{opacity:.55}
+.rallb{width:100%;min-height:54px;border:0;border-radius:14px;background:var(--or);color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin:4px 0 10px;padding:8px 14px}
+.rallb.sure{background:var(--ink);color:var(--bg)}
+.rauto{display:flex;align-items:center;gap:8px;font-size:15px;margin:0 0 8px;cursor:pointer}.rauto input{width:22px;height:22px}
 .imp p{margin:0;font-size:15px;flex:1;min-width:200px}
 main{max-width:1280px;margin:0 auto;padding-bottom:40px}
 @media(min-width:900px){main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}.side{position:sticky;top:90px}}
@@ -481,14 +484,18 @@ Ignore top-ups, reloads, refunds and wallet balances. If a photo has nothing cla
 Reply with JSON only: {"items":[...]}`;
 function renderReview(){
   const box=$('rcv');if(!ritems.length){box.hidden=true;return}
-  box.hidden=false;const left=ritems.filter(x=>!x.done&&!x.warn).length;
-  let h=`<h4><span>AI 读到的收据（请检查一下）</span><span>${left?`<button class="q t" id="rall">全部填进去 (${left})</button> `:''}<button class="q t" id="rclose">关掉</button></span></h4>`;
+  box.hidden=false;const pend=ritems.filter(x=>!x.done&&n(x.amount));
+  const tot=pend.reduce((s,x)=>s+n(x.amount),0);
+  const big=pend.length?`<button class="rallb" data-rall="1">✓ 全部填进去（${pend.length} 笔，RM ${tot.toFixed(2)}）</button>`:'';
+  let h=`<h4><span>AI 读到的收据（请检查一下）</span><button class="q t" id="rclose">关掉</button></h4>${big}
+  <label class="rauto"><input type="checkbox" id="rautochk"${autoFill?' checked':''}> 以后读完直接全部填进去，不用再按</label>`;
   ritems.forEach((it,i)=>{
     const opts=Array.from({length:dim()},(_,k)=>`<option value="${k+1}"${it.day===k+1?' selected':''}>${k+1} ${MN[M]}</option>`).join('');
     const tops=RTYPES.map(([v,l])=>`<option value="${v}"${it.type===v?' selected':''}>${l}</option>`).join('');
     h+=`<div class="ri${it.done?' ok':''}"><img src="${it.src}" alt=""><div><div class="row"><select data-ri="${i}" data-f="day">${opts}</select><select data-ri="${i}" data-f="type">${tops}</select><input data-ri="${i}" data-f="amount" inputmode="decimal" value="${esc(it.amount)}">${it.done?'<span>✓ 已填</span>':`<button class="q t" data-rapply="${i}">填进去</button>`}</div><small>${esc(it.what||'')}${it.warn?` <span class="warn">· ${esc(it.warn)}</span>`:''}</small></div></div>`});
-  box.innerHTML=h;
+  box.innerHTML=h+(pend.length>2?big:'');
 }
+let autoFill=!!lsGet('claim:autofill');
 function applyItem(it){
   if(it.done||!n(it.amount))return;const [k,rem]=RMAP[it.type]||RMAP.other;const e=day(it.day);
   e[k]=(n(e[k])+n(it.amount)).toFixed(2);
@@ -510,17 +517,30 @@ const onRc=async ev=>{
         if(m){if(+m[1]===Y&&+m[2]===M+1&&+m[3]<=dim())day_=+m[3];else warn=`收据日期是 ${m[3]}/${m[2]}/${m[1]}，不是这个月`}else warn='看不到日期，请选是哪一天';
         ritems.push({src:URL.createObjectURL(f),day:day_,type:RMAP[x.type]?x.type:'other',amount:n(x.amount)?n(x.amount).toFixed(2):'',what:String(x.what||'').slice(0,60),warn});got++}
     }
-    im.textContent=got?`✓ 读到 ${got} 笔，请在下面检查后按"填进去"。`:'这些照片里看不到可以 claim 的金额，请拍清楚一点再试。';
+    im.textContent=got?`✓ 读到 ${got} 笔，请检查后按橙色的"全部填进去"。`:'这些照片里看不到可以 claim 的金额，请拍清楚一点再试。';
   }catch(err){im.textContent=err&&err.code==='not_granted'?'AI 读不到（请检查 OpenRouter key）。':err&&err.code==='rate_limited'?'用得太快了，等一下再试。':'读不到收据（'+(err&&err.code||'error')+'），请再试一次。'}
-  $('rcbtn').style.opacity=1;renderReview();
+  $('rcbtn').style.opacity=1;
+  if(autoFill){const ok=ritems.filter(x=>!x.done&&!x.warn&&n(x.amount));if(ok.length){fillAll(ok);const w=ritems.filter(x=>!x.done).length;if(w)$('impmsg').textContent+=` 还有 ${w} 笔要先选日期。`;return}}
+  renderReview();
 };
 $('rcfile').addEventListener('change',onRc);$('rccam').addEventListener('change',onRc);
 $('rcv').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.id==='rclose'){ritems=[];renderReview();return}
-  if(b.id==='rall')ritems.filter(x=>!x.warn).forEach(applyItem);else if(b.dataset.rapply)applyItem(ritems[+b.dataset.rapply]);else return;
+  if(b.dataset.rall){const pend=ritems.filter(x=>!x.done&&n(x.amount)),w=pend.filter(x=>x.warn).length;
+    if(w&&!b.classList.contains('sure')){document.querySelectorAll('.rallb').forEach(x=>{x.classList.add('sure');x.textContent=`有 ${w} 笔看不到日期或不是这个月，会放进旁边选的日期。再按一次确定`});return}
+    fillAll(pend);return}
+  else if(b.dataset.rapply)applyItem(ritems[+b.dataset.rapply]);else return;
   save();renderReview();renderStrip();renderDay();renderSide()});
+function fillAll(list){
+  const tot=list.reduce((s,x)=>s+n(x.amount),0),days=new Set(list.map(x=>x.day));
+  list.forEach(applyItem);save();
+  if(ritems.every(x=>x.done||!n(x.amount)))ritems=[];
+  renderReview();renderStrip();renderDay();renderSide();
+  $('impmsg').textContent=`✓ 已填进去 ${list.length} 笔收据，共 RM ${tot.toFixed(2)}（${[...days].sort((a,b)=>a-b).map(d=>d+' '+MN[M]).join('、')}）。`;
+}
+$('rcv').addEventListener('change',ev=>{if(ev.target.id==='rautochk'){autoFill=ev.target.checked;lsSet('claim:autofill',autoFill)}});
 $('rcv').addEventListener('change',ev=>{const t=ev.target,it=ritems[+t.dataset.ri];if(!it||it.done)return;
-  if(t.dataset.f==='day'){it.day=+t.value;it.warn=''}else if(t.dataset.f==='type')it.type=t.value;else it.amount=t.value.replace(/[^0-9.]/g,'')});
+  if(t.dataset.f==='day'){it.day=+t.value;it.warn=''}else if(t.dataset.f==='type')it.type=t.value;else it.amount=t.value.replace(/[^0-9.]/g,'');renderReview()});
 (async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;rlim=await sample.limits().catch(()=>null);if(rlim&&rlim.images){$('rcbtn').hidden=false;$('rccbtn').hidden=false}}catch(e){}})();
 
 prof={...DEFPROF,...(lsGet('claim:prof')||{})};extra=lsGet('claim:extra')||[];
