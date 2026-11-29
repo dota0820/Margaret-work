@@ -51,6 +51,13 @@ input.tx{width:100%;height:46px;font:600 17px Outfit,system-ui;border:1.5px soli
 .phs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .th{position:relative;width:64px;height:84px}.th img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .th button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:16px;cursor:pointer}
+.pbox{background:var(--skyt);border-radius:14px;padding:10px 12px}
+.pbox.need{outline:2px solid var(--sky)}
+.pbox .lab{color:var(--ink)}
+.dnw{display:flex;flex-direction:column;align-items:center;gap:2px}.dnw small{font-size:12px;color:var(--mut)}
+.phs .dnth{float:none;margin:0;width:64px;height:84px}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 2px}
+.prev .ph button.no{background:#fff;cursor:pointer;font-family:inherit}
 .addp{display:inline-flex;align-items:center;justify-content:center;width:64px;height:84px;border-radius:8px;border:1.5px dashed var(--sky);color:var(--sky);font-size:14px;text-align:center;cursor:pointer;line-height:1.2}
 .tools{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
 .tools .ob{color:var(--mut)}
@@ -60,7 +67,7 @@ input.tx{width:100%;height:46px;font:600 17px Outfit,system-ui;border:1.5px soli
 .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 0 40px;border-top:1px solid var(--line)}
 .foot input{flex:1;min-width:220px}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.dnth{width:56px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);float:right;margin-left:8px}
+.dnth{width:56px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .msg{font-size:14px;color:var(--mut);width:100%;margin:0}
 </style>
 
@@ -75,6 +82,7 @@ input.tx{width:100%;height:46px;font:600 17px Outfit,system-ui;border:1.5px soli
   <div class="act">
     <button class="big" id="dnbtn">从相册选 Debit Note</button>
     <button class="big alt" id="dncambtn">拍照</button>
+    <button class="big alt" id="shelfbtn">添加排货照片</button>
     <input type="file" id="dnfile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple class="sr" tabindex="-1" aria-hidden="true">
     <input type="file" id="dncam" accept="image/*" capture="environment" class="sr" tabindex="-1" aria-hidden="true">
     <button class="big alt" id="blank">+ 自己填一张</button>
@@ -140,18 +148,18 @@ function render(){
   if(!$('fname').dataset.touched)$('fname').value=defName();
   if(!slides.length){$('list').innerHTML=`<div class="empty"><b>还没有 slide</b>按上面的"拍 Debit Note"开始。拍完再加排货的照片。</div>`;return}
   $('list').innerHTML=slides.map((s,i)=>{
-    const ph=s.photos.length?s.photos.map(k=>`<img src="${url(k)}" alt="">`).join(''):'<div class="no">排货照片</div>';
+    const ph=s.photos.length?s.photos.map(k=>`<img src="${url(k)}" alt="">`).join(''):`<button class="no" data-i="${i}" data-addp="1">+ 添加排货照片</button>`;
     const bb=(f,list)=>list.map(v=>`<button class="ob${s[f]===v?' on':''}" data-i="${i}" data-set="${f}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
     const per=PERIODS.map(([a,b])=>`<button class="ob sm${s.from===a&&s.to===b?' on':''}" data-i="${i}" data-per="${a}|${b}">${a} 到 ${b}</button>`).join('');
     return `<div class="card" id="c${s.id}">
       <div class="prev"><div class="t"><div>${esc(title1(s))}</div><div>${esc(title2(s))}</div></div><div class="ph">${ph}</div><div class="num">${i+1}</div></div>
       <div class="f">
-        ${s.dn&&has(s.dn)?`<img class="dnth" src="${url(s.dn)}" alt="Debit Note">`:''}${s.busy?`<p class="st busy">AI 正在读这张 Debit Note…</p>`:s.note?`<p class="st">${esc(s.note)}</p>`:''}
+        <div class="pbox${s.photos.length?'':' need'}"><p class="lab">${s.photos.length?'排货照片':'添加排货照片（1 到 2 张）'}</p><div class="phs">${s.dn&&has(s.dn)?`<div class="dnw"><img class="dnth" src="${url(s.dn)}" alt="Debit Note"><small>DN</small></div><span class="sep"></span>`:''}${s.photos.map((k,j)=>`<div class="th"><img src="${url(k)}" alt=""><button data-i="${i}" data-rmp="${j}" aria-label="删照片">×</button></div>`).join('')}${s.photos.length<2?`<button class="addp" data-i="${i}" data-addp="1">+ 相册</button><button class="addp" data-i="${i}" data-addc="1">+ 拍照</button>`:''}${i>0&&slides[i-1].photos.length&&!s.photos.length?`<button class="ob sm" data-i="${i}" data-copy="1">用上一张的照片</button>`:''}</div></div>
+        ${s.busy?`<p class="st busy">AI 正在读这张 Debit Note…</p>`:s.note?`<p class="st">${esc(s.note)}</p>`:''}
         <div><p class="lab">分行 Branch</p><div class="btns">${bb('branch',BRANCHES)}</div></div>
         <div><p class="lab">Scan data 日期</p><div class="per"><input class="tx" data-i="${i}" data-f="from" value="${esc(s.from)}" placeholder="1-10-26"><span>到</span><input class="tx" data-i="${i}" data-f="to" value="${esc(s.to)}" placeholder="21-10-26"></div><div class="btns" style="margin-top:8px">${per}</div></div>
         <div class="two"><div><p class="lab">Date</p><input class="tx" data-i="${i}" data-f="date" value="${esc(s.date)}" placeholder="13-11-26"></div><div><p class="lab">Dn No</p><input class="tx" data-i="${i}" data-f="ref" inputmode="numeric" value="${esc(s.ref)}" placeholder="33730"></div></div>
         <div><p class="lab">货品 Description</p><div class="btns">${bb('desc',PRODUCTS)}</div><input class="tx" style="margin-top:8px;font-weight:500" data-i="${i}" data-f="desc" value="${esc(s.desc)}" placeholder="别的货品，自己打"></div>
-        <div><p class="lab">排货照片（1 到 2 张）</p><div class="phs">${s.photos.map((k,j)=>`<div class="th"><img src="${url(k)}" alt=""><button data-i="${i}" data-rmp="${j}" aria-label="删照片">×</button></div>`).join('')}<button class="addp" data-i="${i}" data-addp="1">+ 相册</button><button class="addp" data-i="${i}" data-addc="1">+ 拍照</button>${i>0&&slides[i-1].photos.length?`<button class="ob sm" data-i="${i}" data-copy="1">用上一张的照片</button>`:''}</div></div>
         <div class="tools"><button class="ob sm" data-i="${i}" data-mv="-1">↑ 上移</button><button class="ob sm" data-i="${i}" data-mv="1">↓ 下移</button><button class="ob sm" data-i="${i}" data-dup="1">复制这张</button><button class="ob sm" data-i="${i}" data-del="1">${s.sure?'确定删？':'删这张'}</button></div>
       </div></div>`}).join('');
 }
@@ -162,6 +170,9 @@ document.addEventListener('click',async ev=>{
   if(b.id==='blank'){const last=slides[slides.length-1];slides.push(newSlide(last?{branch:last.branch,from:last.from,to:last.to,date:last.date}:{}));save();render();document.getElementById('c'+slides[slides.length-1].id).scrollIntoView({behavior:'smooth'});return}
   if(b.id==='dnbtn'){$('dnfile').click();return}
   if(b.id==='dncambtn'){$('dncam').click();return}
+  if(b.id==='shelfbtn'){if(!slides.length){$('topmsg').textContent='先拍或选 Debit Note，再添加排货照片。';return}
+    let t=slides.findIndex(x=>!x.photos.length);if(t<0)t=slides.length-1;target=t;
+    $('c'+slides[t].id).scrollIntoView({behavior:'smooth',block:'start'});$('phfile').click();return}
   if(b.id==='dl1'||b.id==='dl2'){download();return}
   if(b.id==='wipe'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='确定全部清掉？';return}slides=[];gc();save();b.textContent='全部清掉，开新的';delete b.dataset.sure;$('fname').dataset.touched='';render();return}
   if(!s)return;
